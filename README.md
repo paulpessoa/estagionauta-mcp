@@ -1,63 +1,45 @@
-# 🎓 estagionauta-mcp
+# estagionauta-mcp
 
-> MCP Server for [Estagionauta](https://estagionauta.com.br) — AI-powered internship tools for Brazilian students.
+[Versão em português](README.pt-BR.md)
 
-[![npm](https://img.shields.io/npm/v/estagionauta-mcp)](https://www.npmjs.com/package/estagionauta-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io)
 
-Connect your AI assistant (Claude, Gemini, Cursor, Windsurf, or any MCP-compatible client) to **Estagionauta** — a platform that helps Brazilian students land their first internship.
+Model Context Protocol server for [Estagionauta](https://estagionauta.com.br), a web app for Brazilian students looking for an internship. It lets an assistant such as Claude or Cursor calculate internship recess, search internship agencies and, with the user's token, read their credits and application board.
 
-You can connect **remotely** (hosted on Cloudflare Workers, HTTP transport, no install) or **locally** (stdio via `npx`).
+Remote endpoint (Streamable HTTP, Cloudflare Workers): `https://estagionauta-mcp.paulmspessoa.workers.dev/mcp`
 
-## ✨ Tools
+## Screenshots
 
-7 tools (no resources or prompts). Three are public, four need your Estagionauta token.
+Opening the Worker in a browser shows a page with the connection URL.
 
-| Tool | What it does | Main params | Auth |
-|:-----|:-------------|:------------|:-----|
-| `calculate_recess` | Internship recess (vacation) days and proportional pay under Lei nº 11.788/2008. Runs locally, no API call. | `startDate`, `endDate?`, `salary` | No |
-| `search_agencies` | Search approved internship agencies (CIEE, NUBE, IEL, etc.). | `query?`, `state?`, `city?`, `agencyType?` | No |
-| `get_agency_details` | Details and student reviews for one agency (ID from `search_agencies`). | `agencyId` | No |
-| `check_credits` | Credit balance, subscription status and recent transactions. | `token?` | Yes |
-| `redeem_coupon` | Redeem a promotional coupon for credits. | `code`, `token?` | Yes |
-| `check_candidatures` | List your active applications (candidaturas) from the Kanban board. | `token?` | Yes |
-| `candidatura_stats` | Metrics and statistics from your Kanban board. | `token?` | Yes |
+| Desktop | Mobile |
+|---|---|
+| ![Worker page, desktop](docs/screenshots/worker-home-desktop.png) | <img src="docs/screenshots/worker-home-mobile.png" alt="Worker page, mobile" width="260"> |
 
-> [!NOTE]  
-> **Authentication:** Tools that require authentication (`Auth Required: Yes`) expect your Estagionauta Access Token (JWT). You can easily copy this token in your browser by logging into [estagionauta.com.br](https://estagionauta.com.br), heading to **Configurações da Conta** (Account Settings), and clicking "Copiar Token".
->
-> To avoid pasting the token into the chat, send it once per connection instead — the `token` argument then becomes optional:
-> - **Remote:** `claude mcp add --transport http estagionauta-mcp https://estagionauta-mcp.paulmspessoa.workers.dev/mcp --header "Authorization: Bearer <TOKEN>"`
-> - **Local (stdio):** set the `ESTAGIONAUTA_TOKEN` environment variable (e.g. `"env": { "ESTAGIONAUTA_TOKEN": "<TOKEN>" }` in `claude_desktop_config.json`).
->
-> Note: the token expires (Supabase JWT, ~1h). Proper OAuth login is on the roadmap.
+## Tools
 
-## 🚀 Connect it
+Seven tools, no resources or prompts.
 
-### Method A: Remote (hosted on Cloudflare Workers), recommended
+| Tool | What it does | Main parameters | Token |
+|---|---|---|---|
+| `calculate_recess` | Recess days and proportional pay under Lei 11.788/2008. Runs locally, no API call. | `startDate`, `endDate?`, `salary` | No |
+| `search_agencies` | Search approved internship agencies. | `query?`, `state?`, `city?`, `agencyType?` | No |
+| `get_agency_details` | Details and student reviews of one agency. | `agencyId` | No |
+| `check_credits` | Credit balance, plan and, optionally, transactions. | `token?`, `includeHistory?` | Yes |
+| `redeem_coupon` | Redeem a promotional coupon. Changes the account. | `code`, `token?` | Yes |
+| `check_candidatures` | List applications on the board. | `token?`, `status?` | Yes |
+| `candidatura_stats` | Metrics of the board. | `token?` | Yes |
 
-Endpoint: `https://estagionauta-mcp.paulmspessoa.workers.dev/mcp`
+## Connect
 
-#### Claude Code
+### Remote
+
 ```bash
 claude mcp add --transport http estagionauta-mcp https://estagionauta-mcp.paulmspessoa.workers.dev/mcp
 ```
 
-#### Claude Desktop
-Add this to your `claude_desktop_config.json` (if your version does not accept `url` directly, bridge it with `npx -y mcp-remote <endpoint>`):
-```json
-{
-  "mcpServers": {
-    "estagionauta-mcp": {
-      "url": "https://estagionauta-mcp.paulmspessoa.workers.dev/mcp"
-    }
-  }
-}
-```
+Cursor (`~/.cursor/mcp.json`) and other clients that accept a URL:
 
-#### Cursor
-Add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 ```json
 {
   "mcpServers": {
@@ -68,94 +50,71 @@ Add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 }
 ```
 
----
+Clients without URL support can bridge it with `npx -y mcp-remote <endpoint>`.
 
-### Method B: Local execution (via npm/npx)
+### Local (stdio)
 
-#### Claude Desktop (Local)
-Add this to your `claude_desktop_config.json`:
+The package is not published on npm, so build it from source:
+
+```bash
+git clone https://github.com/paulpessoa/estagionauta-mcp.git
+cd estagionauta-mcp
+npm install --legacy-peer-deps
+npm run build
+```
+
 ```json
 {
   "mcpServers": {
-    "estagionauta-local": {
-      "command": "npx",
-      "args": ["-y", "estagionauta-mcp"]
+    "estagionauta": {
+      "command": "node",
+      "args": ["/absolute/path/to/estagionauta-mcp/dist/index.js"]
     }
   }
 }
 ```
 
-#### Cursor
-Go to **Settings → Features → MCP**, click **Add New MCP Server** and enter:
-- **Name:** `estagionauta`
-- **Type:** `command`
-- **Command:** `npx -y estagionauta-mcp`
+### Authentication
 
-## 💬 Example Prompts
+Four tools need your Estagionauta access token (a Supabase JWT). Copy it from the account settings page on the site. Send it with the connection instead of pasting it in the chat:
 
-Once connected, try asking your AI:
+- Remote: add `--header "Authorization: Bearer <TOKEN>"` to the `claude mcp add` command.
+- Local: set `ESTAGIONAUTA_TOKEN` in the server's `env`.
 
-- *"Calculate my internship recess. I started on 2025-01-15 and my salary is R$1200"*
-- *"Search for internship agencies in Pernambuco"*
-- *"Find CIEE agency details and student reviews"*
-- *"What agencies are available in São Paulo for consulting?"*
-- *"How many vacation days do I get after 8 months of internship?"*
+The `token` argument of each tool also works. The token expires after about an hour. OAuth login is planned, see [docs/OAUTH_PLAN.md](docs/OAUTH_PLAN.md).
 
-## 🏗️ Architecture
+## Stack
 
-```
-AI Client (Claude/Gemini/Cursor)
-  ↓ MCP Protocol (JSON-RPC)
-estagionauta-mcp (this server)
-  ↓ HTTP (server-to-server)
-Estagionauta API (Hono.js on Cloud Run)
-  ↓ SQL
-Supabase (PostgreSQL)
-```
+TypeScript, the official MCP SDK, Zod, the `agents` package for the Worker transport, Wrangler and Vitest. Design and decisions: [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
 
-`src/server.ts` builds a single `McpServer` (official TypeScript SDK, tools validated with Zod) that has two entry points: `src/index.ts` (stdio, for `npx`) and `src/worker.ts` (Cloudflare Workers, using `createMcpHandler` from the `agents` package). The Worker creates a fresh server per request and forwards the caller's `Authorization: Bearer` token to the authenticated tools. The server **never** accesses the database directly: all data flows through the Estagionauta API, which handles authentication, rate limiting, and data validation. Pushes to `main` run build + tests and deploy via GitHub Actions. OAuth login for claude.ai is planned (see [docs/OAUTH_PLAN.md](docs/OAUTH_PLAN.md)).
-
-## 🛠️ Development
+## Development
 
 ```bash
-git clone https://github.com/paulpessoa/estagionauta-mcp.git
-cd estagionauta-mcp
-npm install
-
 npm run build       # compile TypeScript
-npm test            # run tests (Vitest)
-npm run inspector   # test the stdio server with MCP Inspector
-npx wrangler dev    # run the Worker locally (endpoint at /mcp)
-npm run deploy      # deploy to Cloudflare Workers (needs wrangler login)
+npm test            # Vitest, API mocked
+npm run inspector   # try the stdio server in MCP Inspector
+npx wrangler dev    # run the Worker locally, endpoint at /mcp
+npm run deploy      # needs wrangler login
 ```
 
-### Environment Variables
-
 | Variable | Default | Description |
-|:---------|:--------|:------------|
-| `ESTAGIONAUTA_API_URL` | `https://estagionauta-api.onrender.com` | Estagionauta API base URL |
+|---|---|---|
+| `ESTAGIONAUTA_API_URL` | `https://estagionauta-api.onrender.com` | Base URL of the Estagionauta API |
+| `ESTAGIONAUTA_TOKEN` | none | Token used by the stdio server |
 
-## 🌐 Compatible Clients
+## Status and next steps
 
-Works with any AI client that supports the [Model Context Protocol](https://modelcontextprotocol.io):
+The remote server is online and deployed by GitHub Actions on pushes to `main`. All tools except `calculate_recess` depend on the Estagionauta API, which runs on a free plan and can take tens of seconds to answer after a period of inactivity.
 
-- ✅ Claude Desktop & Claude Code
-- ✅ Gemini CLI & Agent Dev Kit
-- ✅ Cursor
-- ✅ Windsurf
-- ✅ Cline
-- ✅ Continue
-- ✅ Zed
-- ✅ Cherry Studio
-- ✅ LibreChat
-- ✅ Any MCP-compatible client
+1. OAuth login.
+2. Upgrade `agents` and Zod, and drop `--legacy-peer-deps`.
+3. Replace `any` in the Worker and in error handling.
+4. Decide whether to publish on npm.
 
-## 📄 License
+## License
 
-MIT — see [LICENSE](LICENSE) for details.
+MIT, see [LICENSE](LICENSE).
 
-## 👤 Author
+## Author
 
-**Paul Pessoa** — [GitHub](https://github.com/paulpessoa) · [LinkedIn](https://linkedin.com/in/paulmspessoa)
-
-Built with ❤️ to help Brazilian students land their first internship.
+Paul Pessoa: [GitHub](https://github.com/paulpessoa), [LinkedIn](https://linkedin.com/in/paulmspessoa)
