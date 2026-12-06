@@ -4,7 +4,6 @@
 
 > MCP server for [Estagionauta](https://estagionauta.com.br): lets AI assistants calculate internship recess, find internship agencies and read your own application board, for Brazilian students looking for their first internship.
 
-[![npm](https://img.shields.io/npm/v/estagionauta-mcp)](https://www.npmjs.com/package/estagionauta-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
@@ -15,10 +14,14 @@
 
 Connect your AI assistant (Claude, Gemini, Cursor, Windsurf, or any MCP-compatible client) to **Estagionauta**, a platform that helps Brazilian students land their first internship.
 
-You can connect **remotely** (hosted on Cloudflare Workers, HTTP transport, no install) or **locally** (stdio via `npx`).
-
-**Remote endpoint:** `https://estagionauta-mcp.paulmspessoa.workers.dev/mcp` (opening it in a browser shows a small status page).
+**Remote endpoint (Streamable HTTP, Cloudflare Workers):** `https://estagionauta-mcp.paulmspessoa.workers.dev/mcp` (opening it in a browser shows a status page with the connection URL).
 **Main product:** [estagionauta.com.br](https://estagionauta.com.br)
+
+## Screenshots
+
+| Desktop | Mobile |
+|---|---|
+| ![Worker page, desktop](docs/screenshots/worker-home-desktop.png) | <img src="docs/screenshots/worker-home-mobile.png" alt="Worker page, mobile" width="260"> |
 
 ## About / Problem
 
@@ -28,7 +31,7 @@ The server is a thin, stateless layer: it validates inputs, calls the Estagionau
 
 ## ✨ Features
 
-7 tools (no resources or prompts). Three are public, four need your Estagionauta token.
+Seven tools, no resources or prompts. Three are public, four require your Estagionauta token.
 
 | Tool | What it does | Main params | Auth |
 |:-----|:-------------|:------------|:-----|
@@ -42,7 +45,7 @@ The server is a thin, stateless layer: it validates inputs, calls the Estagionau
 
 Other things worth knowing:
 
-- **Two transports, one server.** The same `createServer()` is used by the stdio binary (`npx estagionauta-mcp`) and by the Cloudflare Worker.
+- **Two transports, one server.** The same `createServer()` is used by the stdio binary and by the Cloudflare Worker.
 - **Flexible auth.** Authenticated tools accept the token as an argument, or take it once per connection (HTTP `Authorization: Bearer` header on the Worker, `ESTAGIONAUTA_TOKEN` on stdio).
 - **Model-friendly errors.** API failures come back as tool results with `isError: true` and a readable message instead of crashing the session.
 - **Input validation** with Zod schemas (dates, positive salary, enums for agency type and application status).
@@ -54,33 +57,18 @@ Other things worth knowing:
 > - **Remote:** `claude mcp add --transport http estagionauta-mcp https://estagionauta-mcp.paulmspessoa.workers.dev/mcp --header "Authorization: Bearer <TOKEN>"`
 > - **Local (stdio):** set the `ESTAGIONAUTA_TOKEN` environment variable (e.g. `"env": { "ESTAGIONAUTA_TOKEN": "<TOKEN>" }` in `claude_desktop_config.json`).
 >
-> The token expires (Supabase JWT, ~1h). Proper OAuth login is on the roadmap.
+> The token expires (Supabase JWT, ~1h). Proper OAuth login is on the roadmap — see [docs/OAUTH_PLAN.md](docs/OAUTH_PLAN.md).
 
-## 🚀 Connect it
+## Connect
 
-### Method A: Remote (hosted on Cloudflare Workers), recommended
+### Remote (Cloudflare Workers, recommended)
 
-Endpoint: `https://estagionauta-mcp.paulmspessoa.workers.dev/mcp`
-
-#### Claude Code
 ```bash
 claude mcp add --transport http estagionauta-mcp https://estagionauta-mcp.paulmspessoa.workers.dev/mcp
 ```
 
-#### Claude Desktop
-Add this to your `claude_desktop_config.json` (if your version does not accept `url` directly, bridge it with `npx -y mcp-remote <endpoint>`):
-```json
-{
-  "mcpServers": {
-    "estagionauta-mcp": {
-      "url": "https://estagionauta-mcp.paulmspessoa.workers.dev/mcp"
-    }
-  }
-}
-```
+Cursor (`~/.cursor/mcp.json`) and other clients that accept a URL:
 
-#### Cursor
-Add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 ```json
 {
   "mcpServers": {
@@ -91,34 +79,29 @@ Add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 }
 ```
 
-### Method B: Local execution (via npm/npx)
+Clients without URL support can bridge it with `npx -y mcp-remote https://estagionauta-mcp.paulmspessoa.workers.dev/mcp`.
 
-#### Claude Desktop (Local)
-Add this to your `claude_desktop_config.json`:
+### Local (stdio)
+
+The package is not published on npm, so build it from source:
+
+```bash
+git clone https://github.com/paulpessoa/estagionauta-mcp.git
+cd estagionauta-mcp
+npm install --legacy-peer-deps
+npm run build
+```
+
 ```json
 {
   "mcpServers": {
-    "estagionauta-local": {
-      "command": "npx",
-      "args": ["-y", "estagionauta-mcp"]
+    "estagionauta": {
+      "command": "node",
+      "args": ["/absolute/path/to/estagionauta-mcp/dist/index.js"]
     }
   }
 }
 ```
-
-#### Cursor
-Go to **Settings → Features → MCP**, click **Add New MCP Server** and enter:
-- **Name:** `estagionauta`
-- **Type:** `command`
-- **Command:** `npx -y estagionauta-mcp`
-
-### 💬 Example prompts
-
-- *"Calculate my internship recess. I started on 2025-01-15 and my salary is R$1200"*
-- *"Search for internship agencies in Pernambuco"*
-- *"Find CIEE agency details and student reviews"*
-- *"What agencies are available in São Paulo for consulting?"*
-- *"How many vacation days do I get after 8 months of internship?"*
 
 ### 🌐 Compatible clients
 
@@ -128,11 +111,11 @@ Works with any AI client that supports the [Model Context Protocol](https://mode
 
 | Layer | Tech | Why |
 |:------|:-----|:----|
-| Language | TypeScript 5 (strict, ES2022, Node16 modules) | Typed API responses and tool handlers, compiled to plain ESM for `npx` |
+| Language | TypeScript 5 (strict, ES2022, Node16 modules) | Typed API responses and tool handlers, compiled to plain ESM |
 | MCP | `@modelcontextprotocol/sdk` | Official SDK: `McpServer`, stdio transport, in-memory transport for tests |
 | Input validation | Zod 3 | Tool input schemas that the SDK turns into JSON Schema for the client |
 | Remote hosting | Cloudflare Workers + `agents` (`createMcpHandler`) | Serverless HTTP endpoint, no server to manage, deployed with Wrangler |
-| Local runtime | Node.js 22 (stdio, `bin` entry) | Lets users run it with `npx -y estagionauta-mcp` |
+| Local runtime | Node.js 22 (stdio, `bin` entry) | Run locally over stdio |
 | Backend (external) | Estagionauta API, Supabase (PostgreSQL + Auth) | Holds data, auth and business rules. This repo only calls it over HTTP |
 | Tests | Vitest | Fast tests that run the real server through an in-memory MCP client with `fetch` mocked |
 | CI/CD | GitHub Actions + `cloudflare/wrangler-action` | Build and test on PRs, build, test and deploy on push to `main` |
@@ -142,7 +125,7 @@ Works with any AI client that supports the [Model Context Protocol](https://mode
 ```mermaid
 flowchart LR
     Client["MCP client (Claude, Cursor, Gemini CLI)"]
-    Stdio["src/index.ts (stdio, npx)"]
+    Stdio["src/index.ts (stdio)"]
     Worker["src/worker.ts (Cloudflare Worker, /mcp)"]
     Server["createServer() in src/server.ts"]
     Tools["7 tools in src/tools"]
@@ -162,7 +145,7 @@ flowchart LR
 
 `calculate_recess` is computed inside the server. Every other tool goes through `src/lib/api-client.ts`. The Worker builds a fresh `McpServer` per request and forwards the caller's `Authorization: Bearer` token to the authenticated tools.
 
-More diagrams (tool call sequence, user flows, data shapes, trade-offs) in [docs/architecture.md](docs/architecture.md).
+More diagrams (tool call sequence, user flows, data shapes, trade-offs) in [docs/architecture.md](docs/architecture.md) and [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
 
 ## Getting started
 
@@ -177,22 +160,22 @@ More diagrams (tool call sequence, user flows, data shapes, trade-offs) in [docs
 ```bash
 git clone https://github.com/paulpessoa/estagionauta-mcp.git
 cd estagionauta-mcp
-npm install            # CI uses: npm ci --legacy-peer-deps
+npm install --legacy-peer-deps   # CI uses: npm ci --legacy-peer-deps
 
-npm run build          # compile TypeScript to dist/
-npm start              # run the stdio server (node dist/index.js)
-npm run dev            # tsc --watch
-npm run inspector      # open the stdio server in MCP Inspector
-npx wrangler dev       # run the Worker locally (endpoint at /mcp)
-npm test               # run tests (Vitest)
-npm run deploy         # deploy to Cloudflare Workers (needs wrangler login)
+npm run build                    # compile TypeScript to dist/
+npm start                        # run the stdio server (node dist/index.js)
+npm run dev                      # tsc --watch
+npm run inspector                # open the stdio server in MCP Inspector
+npx wrangler dev                 # run the Worker locally (endpoint at /mcp)
+npm test                         # run tests (Vitest)
+npm run deploy                   # deploy to Cloudflare Workers (needs wrangler login)
 ```
 
 ### Environment variables
 
 | Variable | Where | Required | Description |
 |:---------|:------|:---------|:------------|
-| `ESTAGIONAUTA_API_URL` | stdio: shell env. Worker: `[vars]` in `wrangler.toml` | No | Estagionauta API base URL. Code default: `https://estagionauta-api.onrender.com`. `.env.example` points to a Cloud Run deployment instead |
+| `ESTAGIONAUTA_API_URL` | stdio: shell env. Worker: `[vars]` in `wrangler.toml` | No | Estagionauta API base URL. Code default: `https://estagionauta-api.onrender.com` |
 | `ESTAGIONAUTA_TOKEN` | stdio only | No | Estagionauta access token used when a tool call omits `token` |
 | `CLOUDFLARE_API_TOKEN` | GitHub Actions secret | For CI deploy | Used by `wrangler-action` in `.github/workflows/deploy.yml` |
 
@@ -202,13 +185,13 @@ The stdio server does not load `.env` files by itself: export the variables in y
 
 ```
 src/
-  index.ts            # stdio entry point (the npm "bin")
+  index.ts            # stdio entry point
   worker.ts           # Cloudflare Worker entry: status page for browsers, MCP handler for /mcp
   server.ts           # createServer(): builds the McpServer and registers all tools
   lib/api-client.ts   # apiGet/apiPost, API URL resolution, requireToken()
   tools/              # one file per tool (register<ToolName>(server, authToken?))
 test/tools.test.ts    # Vitest suite using an in-memory MCP client and a mocked fetch
-docs/                 # architecture docs and the OAuth plan
+docs/                 # architecture docs, system design, screenshots and the OAuth plan
 .github/workflows/    # ci.yml (PRs) and deploy.yml (push to main)
 wrangler.toml         # Worker config (entry, compatibility flags, vars)
 ```
@@ -216,6 +199,7 @@ wrangler.toml         # Worker config (entry, compatibility flags, vars)
 ## Documentation
 
 - [Architecture](docs/architecture.md) ([Português](docs/architecture.pt-BR.md)): components, tool call sequence, user flows, data shapes, technical decisions
+- [System design](docs/SYSTEM_DESIGN.md): design decisions, known limits and next steps
 - [OAuth plan](docs/OAUTH_PLAN.md) (Portuguese): design options for OAuth 2.1 login so the server can be added as a claude.ai connector
 
 ## Roadmap
@@ -226,12 +210,13 @@ From [docs/OAUTH_PLAN.md](docs/OAUTH_PLAN.md):
 - [ ] Refresh handling for the Supabase access token (expires in ~1h)
 - [ ] Keep the legacy `Authorization: Bearer` header and `token` argument working, and keep the public tools login-free
 - [ ] Tests for discovery, `401` without a token, legacy header and OAuth token forwarding
+- [ ] Upgrade `agents` and Zod, and drop `--legacy-peer-deps`
 
-## 📄 License
+## License
 
 MIT, see [LICENSE](LICENSE).
 
-## 👤 Author
+## Author
 
 **Paul Pessoa**, Frontend Engineer. [GitHub](https://github.com/paulpessoa) · [LinkedIn](https://linkedin.com/in/paulmspessoa)
 

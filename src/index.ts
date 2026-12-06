@@ -10,7 +10,6 @@ import { createServer } from "./server.js";
  * Cursor, Windsurf, and other MCP-compatible AI clients.
  *
  * Usage:
- *   npx estagionauta-mcp
  *   node dist/index.js
  *
  * Set ESTAGIONAUTA_TOKEN to avoid passing the token on every tool call.
